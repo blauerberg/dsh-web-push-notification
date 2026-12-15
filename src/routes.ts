@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
 import type { ServerResponse, IncomingMessage } from 'node:http'
-import type { HostConnectionHandle } from '@deepseek-ai/dsh-client-connection'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import {
   PRESENCE_PATH,
@@ -42,7 +41,8 @@ export interface PushRouteOptions {
   readonly sender: PushSender
   readonly presence: PresenceRegistry
   readonly maxRequestBodyBytes: number
-  readonly requestRejection: HostConnectionHandle['requestRejection']
+  /** Status that refuses the request, or undefined to serve it. */
+  readonly requestRejection: (request: IncomingMessage) => number | undefined
   readonly onDeliveryFailure?: (failure: DeliveryFailure) => void
 }
 

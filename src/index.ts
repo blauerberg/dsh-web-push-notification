@@ -107,7 +107,11 @@ export function apply(ctx: Context, config?: Config): void {
     maxRequestBodyBytes,
     // Harness releases that admit requests in WebServer do not provide connection.requestRejection;
     // there the route's auth rule, which defaults to required, protects these routes.
-    requestRejection: (request) => ctx.connection.requestRejection?.(request),
+    // Their connection type does not declare the method, so it is read by name.
+    requestRejection: (request) => {
+      const check: unknown = Reflect.get(ctx.connection, 'requestRejection')
+      return typeof check === 'function' ? check.call(ctx.connection, request) : undefined
+    },
     onDeliveryFailure,
   })
   ctx.effect(() => {

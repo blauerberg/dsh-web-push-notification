@@ -42,9 +42,7 @@ afterEach(async () => {
 function createContext(
   baseDir = root,
   profile?: { name: string; dir: string },
-  connection: object = {
-    requestRejection: () => undefined,
-  } satisfies Pick<Context['connection'], 'requestRejection'>,
+  connection: object = { requestRejection: () => undefined },
 ) {
   const ctx = new Context().extend({ baseUrl: `${pathToFileURL(baseDir).href}/` })
   const routes: WebRoute[] = []
