@@ -21,6 +21,12 @@ describe('real WebServer composition', () => {
     root = mkdtempSync(join(tmpdir(), 'dsh-web-push-composition-'))
     context = new Context()
     context.provide('connection', { requestRejection: () => undefined } as never)
+    // Harness releases that admit requests in WebServer answer 503 for a protected route until a listener
+    // admits the request with a live Peer; earlier releases never emit this event.
+    context.on(
+      'webserver/authorize' as never,
+      (() => ({ kind: 'allow', peer: { signal: new AbortController().signal } })) as never,
+    )
     await context.plugin(WebServer, { host: '127.0.0.1', port: 0 }).await()
     await context
       .plugin(

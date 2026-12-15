@@ -11,6 +11,12 @@ export async function renderSettings(): Promise<ReactTestRenderer> {
     useWorkspaceAccess() {
       throw new Error('Settings do not check workspace access')
     },
+    useDocumentPortal() {
+      throw new Error('Settings do not render into the document portal')
+    },
+    useDocumentViewport() {
+      throw new Error('Settings do not read the document viewport')
+    },
   }
   let panel!: ReactTestRenderer
   await act(async () => {

@@ -6,12 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import { dshHomePath } from '@deepseek-ai/dsh-home-paths'
-import { Session, SessionId, SESSION_FORMAT_VERSION, type SessionEvent } from '@deepseek-ai/dsh-session'
+import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import { apply, Config, DEFAULT_MAX_REQUEST_BODY_BYTES, DEFAULT_VAPID_SUBJECT } from '../src/index.ts'
 import { CONFIG_PATH, NOTIFICATION_BADGE_PATH, NOTIFICATION_ICON_PATH } from '../src/routes.ts'
 import { PushStore } from '../src/store.ts'
 import { subscriptionFixture, vapidKeys } from './fixtures.ts'
 import { request, response } from './http.ts'
+import { testSession } from './session.ts'
 
 const webPush = vi.hoisted(() => ({
   generateVAPIDKeys: vi.fn(() => ({ publicKey: 'AQID', privateKey: 'BAUG' })),
@@ -63,29 +64,18 @@ function createContext(
 }
 
 function completedTurn(text = 'The answer.', origin?: 'subagent') {
-  const id = SessionId(origin === 'subagent' ? 'session-child' : 'session-parent')
-  const session = Session.create(id, undefined, {
-    version: SESSION_FORMAT_VERSION,
-    id,
-    createdAt: 0,
-    isSeeded: false,
-    ...(origin === undefined ? {} : { origin }),
-  })
-  session.append(
-    'assistant/message',
-    {
-      turn: 1,
-      step: 1,
-      message: {
-        id: 'assistant-1' as SessionEvent<'assistant/message'>['data']['message']['id'],
-        role: 'assistant',
-        source: { kind: 'model', provider: 'test', model: 'test' },
-        content: [{ type: 'text', text }],
-      },
-      stream: [],
+  const session = testSession(origin === 'subagent' ? 'session-child' : 'session-parent', origin)
+  session.append('assistant/message', {
+    turn: 1,
+    step: 1,
+    message: {
+      id: 'assistant-1' as SessionEvent<'assistant/message'>['data']['message']['id'],
+      role: 'assistant',
+      source: { kind: 'model', provider: 'test', model: 'test' },
+      content: [{ type: 'text', text }],
     },
-    { surfaceOp: 'append' },
-  )
+    stream: [],
+  })
   const end = session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
   return { session, end }
 }
