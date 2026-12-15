@@ -105,7 +105,9 @@ export function apply(ctx: Context, config?: Config): void {
     sender,
     presence,
     maxRequestBodyBytes,
-    requestRejection: (request) => ctx.connection.requestRejection(request),
+    // Harness releases that admit requests in WebServer do not provide connection.requestRejection;
+    // there the route's auth rule, which defaults to required, protects these routes.
+    requestRejection: (request) => ctx.connection.requestRejection?.(request),
     onDeliveryFailure,
   })
   ctx.effect(() => {

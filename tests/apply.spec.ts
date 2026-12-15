@@ -8,6 +8,7 @@ import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import { dshHomePath } from '@deepseek-ai/dsh-home-paths'
 import { Session, SessionId, SESSION_FORMAT_VERSION, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { apply, Config, DEFAULT_MAX_REQUEST_BODY_BYTES, DEFAULT_VAPID_SUBJECT } from '../src/index.ts'
+import { CONFIG_PATH, NOTIFICATION_BADGE_PATH, NOTIFICATION_ICON_PATH } from '../src/routes.ts'
 import { PushStore } from '../src/store.ts'
 import { subscriptionFixture, vapidKeys } from './fixtures.ts'
 import { request, response } from './http.ts'
@@ -38,12 +39,16 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 
-function createContext(baseDir = root, profile?: { name: string; dir: string }) {
+function createContext(
+  baseDir = root,
+  profile?: { name: string; dir: string },
+  connection: object = {
+    requestRejection: () => undefined,
+  } satisfies Pick<Context['connection'], 'requestRejection'>,
+) {
   const ctx = new Context().extend({ baseUrl: `${pathToFileURL(baseDir).href}/` })
   const routes: WebRoute[] = []
-  ctx.provide('connection', {
-    requestRejection: () => undefined,
-  } satisfies Pick<Context['connection'], 'requestRejection'>)
+  ctx.provide('connection', connection as never)
   ctx.provide('webServer', {
     register(route: WebRoute) {
       routes.push(route)
@@ -88,6 +93,28 @@ function completedTurn(text = 'The answer.', origin?: 'subagent') {
 }
 
 describe('host plugin registration', () => {
+  it('serves its routes when the Harness connection has no requestRejection', async () => {
+    const { ctx, routes } = createContext(root, undefined, {})
+    apply(ctx, { storagePath: join(root, 'state.json') })
+    const config = routes.find((route) => route.path === CONFIG_PATH)
+    const result = response()
+
+    await config?.handler(request('GET'), result.response)
+
+    expect(result.status).toBe(200)
+  })
+
+  it('declares the notification images as anonymous routes', () => {
+    const { ctx, routes } = createContext()
+    apply(ctx, { storagePath: join(root, 'state.json') })
+
+    const rules = Object.fromEntries(routes.map((route) => [route.path, (route as { auth?: string }).auth]))
+
+    expect(rules[NOTIFICATION_ICON_PATH]).toBe('anonymous')
+    expect(rules[NOTIFICATION_BADGE_PATH]).toBe('anonymous')
+    expect(rules[CONFIG_PATH]).toBeUndefined()
+  })
+
   it('ignores non-notifying events without reading the session history', () => {
     const { ctx } = createContext()
     apply(ctx, { storagePath: join(root, 'state.json') })

@@ -46,7 +46,13 @@ export interface PushRouteOptions {
   readonly onDeliveryFailure?: (failure: DeliveryFailure) => void
 }
 
-export function createPushRoutes(options: PushRouteOptions): WebRoute[] {
+/**
+ * A route with the admission rule that Harness releases with WebServer admission read.
+ * Earlier releases ignore the field and leave admission to the handler.
+ */
+export type PushRoute = WebRoute & { auth?: 'anonymous' | 'required' | 'deny' }
+
+export function createPushRoutes(options: PushRouteOptions): PushRoute[] {
   const method =
     (expected: string, handler: (req: IncomingMessage, res: ServerResponse) => Promise<void>): WebRoute['handler'] =>
     async (req, res) => {
@@ -93,6 +99,7 @@ export function createPushRoutes(options: PushRouteOptions): WebRoute[] {
     {
       kind: 'exact',
       path: NOTIFICATION_ICON_PATH,
+      auth: 'anonymous',
       handler: async (_req, res) => {
         sendPng(res, 'notification-icon.png')
       },
@@ -100,6 +107,7 @@ export function createPushRoutes(options: PushRouteOptions): WebRoute[] {
     {
       kind: 'exact',
       path: NOTIFICATION_BADGE_PATH,
+      auth: 'anonymous',
       handler: async (_req, res) => {
         sendPng(res, 'notification-badge.png')
       },
